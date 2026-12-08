@@ -2,8 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Hey Gay!</title>
+  <script>
+    (function () {
+      function syncViewport() {
+        if (/iPhone|iPod/i.test(navigator.userAgent)) {
+          var isLandscape = window.matchMedia('(orientation: landscape)').matches;
+          var h = isLandscape
+            ? Math.min(window.screen.width, window.screen.height)
+            : Math.max(window.screen.width, window.screen.height);
+          document.documentElement.style.setProperty('--full-h', h + 'px');
+        } else {
+          document.documentElement.style.removeProperty('--full-h');
+        }
+      }
+      syncViewport();
+      window.addEventListener('resize', syncViewport);
+      window.addEventListener('orientationchange', syncViewport);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
@@ -20,18 +41,55 @@
       box-sizing: border-box;
     }
 
-    html, body {
-      height: 100%;
-      overflow: hidden;
-      background: #ffffff;
-      color: #141418;
+    html {
+      min-height: 100%;
+      /* Root canvas rainbow so iOS Safari safe areas & overscroll never see a white background-color */
+      background-image:
+        radial-gradient(
+          ellipse at center,
+          #ffffff 0%,
+          rgba(255, 255, 255, 0.92) 18%,
+          rgba(255, 255, 255, 0.72) 44%,
+          rgba(255, 255, 255, 0.38) 74%,
+          rgba(255, 255, 255, 0.05) 100%
+        ),
+        conic-gradient(
+          from var(--angle),
+          #ff1744,
+          #ff9100,
+          #ffea00,
+          #00e676,
+          #00b0ff,
+          #651fff,
+          #f50057,
+          #ff1744
+        );
+      animation: spin 7s linear infinite;
     }
 
     body {
-      min-height: 100vh;
-      min-height: 100dvh;
+      min-height: var(--full-h, 100lvh);
+      color: #141418;
+      background: transparent;
+    }
+
+    @media (min-width: 901px) and (hover: hover) {
+      html, body {
+        height: 100%;
+        overflow: hidden;
+      }
+    }
+
+    .center-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--full-h, 100lvh);
       display: grid;
       place-items: center;
+      z-index: 5;
+      pointer-events: none;
     }
 
     h1 {
@@ -41,19 +99,21 @@
       line-height: 1.2;
       padding: 0.2em 0.4em;
       text-align: center;
-      position: relative;
-      z-index: 4;
+      pointer-events: auto;
       text-shadow: 0 2px 24px rgba(255, 255, 255, 0.9);
     }
 
     .rainbow-frame {
       position: fixed;
-      inset: 0;
-      pointer-events: none;
-      animation: spin 7s linear infinite;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--full-h, 100lvh);
+      overflow: hidden;
+      z-index: 1;
     }
 
-    /* Soft rainbow glow radiating from the screen edges all the way to the center */
+    /* Blurred full-bleed rainbow layer */
     .rainbow-center-glow {
       position: absolute;
       inset: -72px;
@@ -69,23 +129,22 @@
         #ff1744
       );
       filter: blur(60px);
-      -webkit-mask-image: radial-gradient(
-        ellipse at center,
-        transparent 0%,
-        rgba(0, 0, 0, 0.08) 18%,
-        rgba(0, 0, 0, 0.28) 44%,
-        rgba(0, 0, 0, 0.62) 74%,
-        rgba(0, 0, 0, 0.95) 100%
-      );
-      mask-image: radial-gradient(
-        ellipse at center,
-        transparent 0%,
-        rgba(0, 0, 0, 0.08) 18%,
-        rgba(0, 0, 0, 0.28) 44%,
-        rgba(0, 0, 0, 0.62) 74%,
-        rgba(0, 0, 0, 0.95) 100%
-      );
       z-index: 1;
+    }
+
+    /* Soft lighter center radial fade (uses background-image, never solid white background-color) */
+    .soft-center-fade {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(
+        ellipse at center,
+        #ffffff 0%,
+        rgba(255, 255, 255, 0.92) 18%,
+        rgba(255, 255, 255, 0.72) 44%,
+        rgba(255, 255, 255, 0.38) 74%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      z-index: 2;
     }
 
     .rainbow-ring {
@@ -118,7 +177,7 @@
       inset: 0;
       filter: blur(18px);
       opacity: 0.9;
-      z-index: 2;
+      z-index: 3;
     }
 
     .rainbow-edge-bloom .rainbow-ring {
@@ -128,7 +187,7 @@
     /* Razor-thin bright rainbow edge */
     .rainbow-border {
       padding: 3px;
-      z-index: 3;
+      z-index: 4;
     }
 
     @keyframes spin {
@@ -138,7 +197,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .rainbow-frame {
+      html {
         animation: none;
       }
     }
@@ -147,11 +206,14 @@
 <body>
   <div class="rainbow-frame">
     <div class="rainbow-center-glow"></div>
+    <div class="soft-center-fade"></div>
     <div class="rainbow-edge-bloom">
       <div class="rainbow-ring"></div>
     </div>
     <div class="rainbow-ring rainbow-border"></div>
   </div>
-  <h1>Hey Gay!</h1>
+  <div class="center-wrap">
+    <h1>Hey Gay!</h1>
+  </div>
 </body>
 </html>
