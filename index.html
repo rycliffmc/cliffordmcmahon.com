@@ -2,29 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ff718d" id="theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Hey Gay!</title>
-  <script>
-    (function () {
-      function syncViewport() {
-        if (/iPhone|iPod/i.test(navigator.userAgent)) {
-          var isLandscape = window.matchMedia('(orientation: landscape)').matches;
-          var h = isLandscape
-            ? Math.min(window.screen.width, window.screen.height)
-            : Math.max(window.screen.width, window.screen.height);
-          document.documentElement.style.setProperty('--full-h', h + 'px');
-        } else {
-          document.documentElement.style.removeProperty('--full-h');
-        }
-      }
-      syncViewport();
-      window.addEventListener('resize', syncViewport);
-      window.addEventListener('orientationchange', syncViewport);
-    })();
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
@@ -41,9 +24,17 @@
       box-sizing: border-box;
     }
 
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
     html {
-      min-height: 100%;
-      /* Root canvas rainbow so iOS Safari safe areas & overscroll never see a white background-color */
+      background-color: #ff718d;
+      /* Full-WebView rainbow canvas so iOS Safari's bottom Liquid Glass bar bleeds rainbow with zero scrolling */
       background-image:
         radial-gradient(
           ellipse at center,
@@ -64,28 +55,19 @@
           #f50057,
           #ff1744
         );
-      animation: spin 7s linear infinite;
+      background-size: 100vw 100lvh;
+      background-position: 0 0;
+      background-repeat: no-repeat;
     }
 
     body {
-      min-height: var(--full-h, 100lvh);
       color: #141418;
       background: transparent;
     }
 
-    @media (min-width: 901px) and (hover: hover) {
-      html, body {
-        height: 100%;
-        overflow: hidden;
-      }
-    }
-
     .center-wrap {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: var(--full-h, 100lvh);
+      inset: 0;
       display: grid;
       place-items: center;
       z-index: 5;
@@ -99,24 +81,23 @@
       line-height: 1.2;
       padding: 0.2em 0.4em;
       text-align: center;
-      pointer-events: auto;
       text-shadow: 0 2px 24px rgba(255, 255, 255, 0.9);
     }
 
     .rainbow-frame {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: var(--full-h, 100lvh);
+      inset: 0;
       overflow: hidden;
       z-index: 1;
     }
 
-    /* Blurred full-bleed rainbow layer */
+    /* Blurred full-bleed rainbow layer aligned to 100vw x 100lvh */
     .rainbow-center-glow {
       position: absolute;
-      inset: -72px;
+      top: -72px;
+      left: -72px;
+      width: calc(100vw + 144px);
+      height: calc(100lvh + 144px);
       background: conic-gradient(
         from var(--angle),
         #ff1744,
@@ -132,10 +113,13 @@
       z-index: 1;
     }
 
-    /* Soft lighter center radial fade (uses background-image, never solid white background-color) */
+    /* Soft lighter center radial fade aligned to 100vw x 100lvh */
     .soft-center-fade {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100lvh;
       background-image: radial-gradient(
         ellipse at center,
         #ffffff 0%,
@@ -149,7 +133,10 @@
 
     .rainbow-ring {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100lvh;
       background: conic-gradient(
         from var(--angle),
         #ff1744,
@@ -174,7 +161,10 @@
     /* Intense bloom right off the thin border */
     .rainbow-edge-bloom {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100lvh;
       filter: blur(18px);
       opacity: 0.9;
       z-index: 3;
@@ -190,15 +180,10 @@
       z-index: 4;
     }
 
-    @keyframes spin {
-      to {
-        --angle: 360deg;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        animation: none;
+    /* On phones, omit the horizontal top/bottom 3px cut lines so top status bar & bottom bar blend seamlessly */
+    @media (max-width: 768px) {
+      .rainbow-border {
+        padding: 0 3px;
       }
     }
   </style>
@@ -215,5 +200,81 @@
   <div class="center-wrap">
     <h1>Hey Gay!</h1>
   </div>
+
+  <script>
+    (function () {
+      var stops = [
+        [255, 23, 68],
+        [255, 145, 0],
+        [255, 234, 0],
+        [0, 230, 118],
+        [0, 176, 255],
+        [101, 31, 255],
+        [245, 0, 87],
+        [255, 23, 68]
+      ];
+      var root = document.documentElement;
+      var meta = document.getElementById('theme-color');
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var lastThemeUpdate = -100;
+
+      function sampleStop(deg) {
+        var d = ((deg % 360) + 360) % 360;
+        var pos = (d / 360) * 7;
+        var idx = Math.min(6, Math.floor(pos));
+        var t = pos - idx;
+        var a = stops[idx];
+        var b = stops[idx + 1];
+        return [
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t,
+          a[2] + (b[2] - a[2]) * t
+        ];
+      }
+
+      function topEdgeHex(angle) {
+        // 12 o'clock (top edge) in conic-gradient(from angle) corresponds to (360 - angle),
+        // averaged across +-18deg for the 60px blur and blended with 35% white to match the top radial fade.
+        var base = 360 - angle;
+        var c1 = sampleStop(base - 18);
+        var c2 = sampleStop(base);
+        var c3 = sampleStop(base + 18);
+        var r = Math.round(((c1[0] + c2[0] * 2 + c3[0]) / 4) * 0.65 + 255 * 0.35);
+        var g = Math.round(((c1[1] + c2[1] * 2 + c3[1]) / 4) * 0.65 + 255 * 0.35);
+        var b = Math.round(((c1[2] + c2[2] * 2 + c3[2]) / 4) * 0.65 + 255 * 0.35);
+        return (
+          '#' +
+          ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)
+        );
+      }
+
+      function applyAngle(angle, now) {
+        root.style.setProperty('--angle', angle.toFixed(2) + 'deg');
+        if (now - lastThemeUpdate >= 50) {
+          lastThemeUpdate = now;
+          var hex = topEdgeHex(angle);
+          meta.setAttribute('content', hex);
+          root.style.backgroundColor = hex;
+        }
+      }
+
+      document.addEventListener('touchmove', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      if (reduced) {
+        applyAngle(0, 0);
+        return;
+      }
+
+      function tick(now) {
+        var angle = ((now / 7000) * 360) % 360;
+        applyAngle(angle, now);
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
 </body>
 </html>
